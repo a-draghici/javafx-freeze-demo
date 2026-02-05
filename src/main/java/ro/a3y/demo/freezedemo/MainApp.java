@@ -26,11 +26,14 @@ public class MainApp extends Application {
         final Button freezeBtn = new Button("Trigger UI Freeze (bad)");
         freezeBtn.setOnAction(e -> triggerFreezeOnFxThread());
 
+        Button okBtn = new Button("Non-blocking version (good)");
+        okBtn.setOnAction(e -> runNonBlocking());
+
         final TextArea log = new TextArea();
         log.setEditable(false);
         log.setPrefRowCount(10);
 
-        final VBox root = new VBox(10, freezeBtn, progress, status, log);
+        final VBox root = new VBox(10, freezeBtn, okBtn, progress, status, log);
         root.setPadding(new Insets(12));
 
         // Tiny "heartbeat" to show responsiveness (updates label every 200ms).
@@ -59,6 +62,30 @@ public class MainApp extends Application {
         } finally {
             progress.setVisible(false);
         }
+    }
+
+    /**
+     * GOOD: does work in background thread and updates UI on FX thread.
+     */
+    private void runNonBlocking() {
+        status.setText("Running async operation in background... (UI should stay responsive)");
+        progress.setVisible(true);
+
+        final Thread worker = new Thread(() -> {
+            try {
+                final byte[] data = downloadSomeBytesBlocking(Duration.ofSeconds(8));
+                final int checksum = expensiveCpuWork(data);
+
+                Platform.runLater(() -> status.setText("Done (good). checksum=" + checksum));
+            } catch (Exception ex) {
+                Platform.runLater(() -> status.setText("Error: " + ex.getClass().getSimpleName() + " - " + ex.getMessage()));
+            } finally {
+                Platform.runLater(() -> progress.setVisible(false));
+            }
+        }, "worker-download-and-parse");
+
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private byte[] downloadSomeBytesBlocking(Duration maxTime) throws Exception {
