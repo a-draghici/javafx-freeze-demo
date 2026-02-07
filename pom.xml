@@ -6,7 +6,7 @@
 
   <groupId>ro.a3y.demo</groupId>
   <artifactId>javafx-freeze-demo</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <name>javafx-freeze-demo</name>
 
   <properties>
